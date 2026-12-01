@@ -22,7 +22,7 @@ export default async function StudentDashboard() {
         <div>
           <h1 className="text-3xl font-extrabold">Student dashboard</h1>
           <p className="text-[var(--muted)]">
-            No AI assistance here — just your answers, autosave, and code runner.
+            Join an exam, write your answers, and run your code. Everything autosaves.
           </p>
         </div>
         <Link href="/student/join" className="btn btn-primary">

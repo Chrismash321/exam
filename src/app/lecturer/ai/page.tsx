@@ -88,7 +88,7 @@ export default function LecturerAIPage() {
         <h1 className="text-3xl font-extrabold">AI exam upload</h1>
         <p className="text-[var(--muted)]">
           Lecturers only. Upload a PDF (slides, notes, past paper) or paste text and AI drafts the
-          paper. Students never see AI tools.
+          paper.
         </p>
       </div>
 

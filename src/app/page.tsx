@@ -33,8 +33,7 @@ export default async function HomePage() {
           <li>• Mixed question types: MCQ, plain text, code</li>
           <li>• Code runs inside the app (Java · Python · JavaScript)</li>
           <li>• Autosave so student scripts are not lost</li>
-          <li>• AI only for lecturers when uploading/building tests</li>
-          <li>• Students get zero AI assistance during exams</li>
+          <li>• AI-assisted exam creation for lecturers</li>
         </ul>
       </div>
     </section>

@@ -286,7 +286,7 @@ export default function ExamRunnerPage() {
         {q.type === "CODE" && (
           <div className="space-y-3">
             <p className="text-sm text-[var(--muted)]">
-              Language: <span className="mono">{q.codeLanguage}</span> · Run sample tests only (no AI)
+              Language: <span className="mono">{q.codeLanguage}</span> · Run sample tests only
             </p>
             <CodeEditor
               key={q.id}
