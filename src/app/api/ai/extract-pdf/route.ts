@@ -15,6 +15,13 @@ export async function POST(req: Request) {
   if (!session) return jsonError("Unauthorized", 401);
   if (session.role !== "LECTURER") return jsonError("Forbidden", 403);
 
+  if (typeof (globalThis as { Iterator?: unknown }).Iterator === "undefined") {
+    return jsonError(
+      `PDF reading needs Node 22 or newer (server is running ${process.version}). Upgrade Node or redeploy.`,
+      500
+    );
+  }
+
   try {
     const form = await req.formData();
     const file = form.get("file");

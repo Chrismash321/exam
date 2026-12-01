@@ -1,6 +1,6 @@
 # ExamForge — Render-ready Docker image
 # Node + Python + JDK so the code-runner works in production.
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
