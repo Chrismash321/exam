@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String // LECTURER | STUDENT
+  createdAt    DateTime @default(now())
+  exams        Exam[]   @relation("ExamCreator")
+  attempts     Attempt[]
+}
+
+model Exam {
+  id               String     @id @default(cuid())
+  title            String
+  description      String     @default("")
+  moduleCode       String
+  joinCode         String     @unique
+  durationMinutes  Int
+  startsAt         DateTime?
+  endsAt           DateTime?
+  shuffleQuestions Boolean    @default(false)
+  releaseResults   Boolean    @default(false)
+  published        Boolean    @default(false)
+  createdById      String
+  createdBy        User       @relation("ExamCreator", fields: [createdById], references: [id])
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  questions        Question[]
+  attempts         Attempt[]
+}
+
+model Question {
+  id              String   @id @default(cuid())
+  examId          String
+  exam            Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  type            String // MCQ | TEXT | CODE
+  prompt          String
+  points          Float    @default(1)
+  order           Int
+  optionsJson     String?
+  correctOptionId String?
+  textRubric      String?
+  codeLanguage    String?
+  starterCode     String?
+  sampleTestsJson String?
+  hiddenTestsJson String?
+  answers         Answer[]
+}
+
+model Attempt {
+  id          String    @id @default(cuid())
+  examId      String
+  exam        Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  startedAt   DateTime  @default(now())
+  endsAt      DateTime
+  submittedAt DateTime?
+  status      String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | EXPIRED
+  scoreTotal  Float?
+  scoreMax    Float?
+  answersJson String    @default("{}")
+  answers     Answer[]
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([examId, studentId])
+}
+
+model Answer {
+  id            String   @id @default(cuid())
+  attemptId     String
+  attempt       Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId    String
+  question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  mcqOptionId   String?
+  textResponse  String?
+  codeResponse  String?
+  runResultJson String?
+  autoScore     Float?
+  manualScore   Float?
+  feedback      String?
+  updatedAt     DateTime @updatedAt
+
+  @@unique([attemptId, questionId])
+}

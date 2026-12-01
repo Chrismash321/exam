@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ExamForge
 
-## Getting Started
+Examination system with:
 
-First, run the development server:
+- Multiple choice
+- Plain text answers
+- Runnable code (Java · Python · JavaScript)
+- Continuous autosave (Postgres) so student scripts are not lost
+- **AI for lecturers only** (upload notes → draft exam)
+- **No AI on the student side**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Quick start (production-style, Render)
+
+1. Create a free Postgres DB (Neon or Render Postgres). Copy its connection string -> `DATABASE_URL`.
+2. Push `render.yaml` to GitHub and create a Render **Docker** service from it. Set `DATABASE_URL`, `GROQ_API_KEY`.
+3. First deploy auto-runs `prisma db push` and starts Next on `$PORT`. Check `/api/health` → `{"status":"ok","db":"ok"}`.
+4. Seed demo data once (Render Shell): `npm run db:seed && npm run db:seed-demo`
+
+Local-dev (with the same Postgres URL in `.env`) is identical: `npm run dev` → http://localhost:3010
+
+## Demo accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Lecturer | `lecturer@examforge.app` | `lecturer123` |
+| Student | `student1@examforge.app` | `student123` |
+
+Published demo join codes: **`COS101-DEMO`**, **`JAVA-PYTHON`**, **`COS201-SPRINT`**, **`COS301-SQL`**, **`WEB101-FRONT`**
+Lecturer draft (publish to enable): **`COS102-AI`**
+
+## Lecturer AI
+
+1. Add `GROQ_API_KEY` in env
+2. Log in as lecturer → **AI Upload**
+3. Paste notes / upload `.txt` / `.md` → Generate draft → edit → publish
+
+Students never get AI endpoints or AI UI.
+
+## Student flow
+
+1. Log in as student → **Join exam** → paste code (e.g. `JAVA-PYTHON`)
+2. Answer MCQ / text / code
+3. Use **Run sample tests** for code questions (stdin/stdout based)
+4. Answers autosave every ~12s and on blur
+5. Final submit grades MCQ + code automatically; text is lecturer-graded
+
+## Env
+
+Copy `.env.example` → `.env`:
+
+```env
+DATABASE_URL="postgresql://user:password@host/db?sslmode=require"
+AUTH_SECRET="change-me"
+GROQ_API_KEY="optional-for-lecturer-ai"
+CODE_RUN_TIMEOUT_MS=10000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Notes
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Code execution uses the server's `node` / `python3` / `javac` with timeouts — all three runtimes are installed in the Docker image for Render.
+- Hidden tests are never sent to the browser
+- Persistence is Postgres (Neon / Render Postgres). SQLite was local-only and was removed.

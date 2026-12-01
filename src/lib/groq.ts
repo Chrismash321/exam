@@ -1,0 +1,153 @@
+import Groq from "groq-sdk";
+
+export function getGroq() {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error("GROQ_API_KEY is not set");
+  return new Groq({ apiKey: key });
+}
+
+export type GeneratedQuestion = {
+  type: "MCQ" | "TEXT" | "CODE";
+  prompt: string;
+  points: number;
+  options?: Array<{ id: string; text: string }>;
+  correctOptionId?: string;
+  textRubric?: string;
+  codeLanguage?: "javascript" | "python" | "java";
+  starterCode?: string;
+  sampleTests?: Array<{ name: string; stdin?: string; expectedStdout: string }>;
+  hiddenTests?: Array<{ name: string; stdin?: string; expectedStdout: string }>;
+};
+
+const SYSTEM = `You are an exam authoring assistant for lecturers only.
+Return STRICT JSON only matching this schema exactly:
+{
+  "title": string,
+  "description": string,
+  "moduleCode": string,
+  "durationMinutes": number,
+  "questions": [
+    {
+      "type": "MCQ" | "TEXT" | "CODE",
+      "prompt": string,
+      "points": number,
+      "options": [{"id":"A","text":"..."},{"id":"B","text":"..."},{"id":"C","text":"..."},{"id":"D","text":"..."}],
+      "correctOptionId": "A"|"B"|"C"|"D",
+      "textRubric": string,
+      "codeLanguage": "javascript"|"python"|"java",
+      "starterCode": string,
+      "sampleTests": [{"name":"sample-1","stdin":"1 2\\n","expectedStdout":"3\\n"}],
+      "hiddenTests": [{"name":"hidden-1","stdin":"4 5\\n","expectedStdout":"9\\n"}]
+    }
+  ]
+}
+Hard rules:
+- Every question MUST include a non-empty "prompt" field (never use "question" as the key).
+- Mix MCQ, TEXT, and CODE when includeCode is yes.
+- For CODE tests use stdin/expectedStdout only (program reads stdin, writes stdout).
+- Prefer python for code unless material says otherwise.
+- Do not put answers inside the prompt.`;
+
+function normalizeTests(raw: unknown) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((t, i) => {
+    const item = (t || {}) as Record<string, unknown>;
+    return {
+      name: String(item.name || `test-${i + 1}`),
+      stdin: String(item.stdin ?? item.input ?? ""),
+      expectedStdout: String(item.expectedStdout ?? item.expected ?? ""),
+    };
+  });
+}
+
+function normalizeQuestion(raw: Record<string, unknown>, idx: number): GeneratedQuestion {
+  const typeRaw = String(raw.type || "TEXT").toUpperCase();
+  const type = (["MCQ", "TEXT", "CODE"].includes(typeRaw) ? typeRaw : "TEXT") as
+    | "MCQ"
+    | "TEXT"
+    | "CODE";
+
+  const prompt = String(
+    raw.prompt || raw.question || raw.stem || `Question ${idx + 1}`
+  ).trim();
+
+  const options = Array.isArray(raw.options)
+    ? raw.options.map((o, i) => {
+        const opt = (o || {}) as Record<string, unknown>;
+        return {
+          id: String(opt.id || String.fromCharCode(65 + i)),
+          text: String(opt.text || opt.label || `Option ${i + 1}`),
+        };
+      })
+    : undefined;
+
+  let codeLanguage = raw.codeLanguage
+    ? String(raw.codeLanguage).toLowerCase()
+    : undefined;
+  if (codeLanguage && !["javascript", "python", "java"].includes(codeLanguage)) {
+    codeLanguage = "python";
+  }
+
+  return {
+    type,
+    prompt: prompt || `Question ${idx + 1}`,
+    points: Number(raw.points) > 0 ? Number(raw.points) : type === "MCQ" ? 1 : 5,
+    options,
+    correctOptionId: raw.correctOptionId ? String(raw.correctOptionId) : options?.[0]?.id,
+    textRubric: raw.textRubric ? String(raw.textRubric) : undefined,
+    codeLanguage: codeLanguage as "javascript" | "python" | "java" | undefined,
+    starterCode: raw.starterCode ? String(raw.starterCode) : undefined,
+    sampleTests: normalizeTests(raw.sampleTests),
+    hiddenTests: normalizeTests(raw.hiddenTests),
+  };
+}
+
+export async function generateExamFromMaterial(input: {
+  material: string;
+  moduleCode?: string;
+  questionCount?: number;
+  includeCode?: boolean;
+}) {
+  const groq = getGroq();
+  const count = input.questionCount ?? 6;
+  const user = `Create an exam from this lecturer material.
+
+Module code preference: ${input.moduleCode || "AUTO"}
+Question count: ${count}
+Include code questions: ${input.includeCode === false ? "no" : "yes"}
+
+MATERIAL:
+"""
+${input.material.slice(0, 20000)}
+"""`;
+
+  const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+  const completion = await groq.chat.completions.create({
+    model,
+    temperature: 0.2,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: SYSTEM },
+      { role: "user", content: user },
+    ],
+  });
+
+  const raw = completion.choices[0]?.message?.content || "{}";
+  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  const questionsRaw = Array.isArray(parsed.questions) ? parsed.questions : [];
+  if (!questionsRaw.length) {
+    throw new Error("AI returned invalid exam JSON");
+  }
+
+  const questions = questionsRaw.map((q, idx) =>
+    normalizeQuestion((q || {}) as Record<string, unknown>, idx)
+  );
+
+  return {
+    title: String(parsed.title || "AI Draft Exam"),
+    description: String(parsed.description || "Generated by lecturer AI"),
+    moduleCode: String(parsed.moduleCode || input.moduleCode || "MODULE"),
+    durationMinutes: Number(parsed.durationMinutes) || 60,
+    questions,
+  };
+}

@@ -1,0 +1,24 @@
+# ExamForge — Render Blueprint
+# Requires a Postgres DB (use Render Postgres or Neon). Create the DB first
+# and paste its connection string into DATABASE_URL before first deploy.
+services:
+  - type: web
+    name: examforge
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: CODE_RUN_TIMEOUT_MS
+        value: "10000"
+    # Render injects PORT automatically; our image listens on it.
