@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { CodeEditor } from "@/components/CodeEditor";
 
 type Question = {
   id: string;
@@ -302,10 +303,11 @@ function QuestionEditor({
           </div>
           <div>
             <label className="label">Starter code</label>
-            <textarea
-              className="textarea mono min-h-[160px]"
+            <CodeEditor
+              language={codeLanguage}
               value={starterCode}
-              onChange={(e) => setStarterCode(e.target.value)}
+              onChange={setStarterCode}
+              minHeight={160}
             />
           </div>
         </div>

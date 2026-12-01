@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CodeEditor } from "@/components/CodeEditor";
 
 type Question = {
   id: string;
@@ -287,10 +288,11 @@ export default function ExamRunnerPage() {
             <p className="text-sm text-[var(--muted)]">
               Language: <span className="mono">{q.codeLanguage}</span> · Run sample tests only (no AI)
             </p>
-            <textarea
-              className="textarea mono min-h-[260px]"
+            <CodeEditor
+              key={q.id}
+              language={q.codeLanguage || "python"}
               value={answers[q.id]?.codeResponse || ""}
-              onChange={(e) => updateAnswer(q.id, { codeResponse: e.target.value })}
+              onChange={(code) => updateAnswer(q.id, { codeResponse: code })}
             />
             <div className="flex flex-wrap gap-2">
               <button className="btn btn-primary" disabled={running} onClick={() => runCode("sample")}>

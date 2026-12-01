@@ -141,3 +141,75 @@ a {
   background: #fff1f0;
   color: var(--danger);
 }
+
+/* ── Code editor + Prism syntax highlighting ─────────────────────── */
+.code-editor {
+  background: #0f1a14;
+  border: 1px solid #1d3326;
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 560px;
+  color: #d7ffe8;
+}
+
+.code-editor:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(15, 107, 69, 0.2);
+}
+
+.code-editor-textarea:focus {
+  outline: none;
+}
+
+.code-editor .token.comment,
+.code-editor .token.prolog,
+.code-editor .token.doctype,
+.code-editor .token.cdata {
+  color: #6b8f7a;
+  font-style: italic;
+}
+
+.code-editor .token.punctuation {
+  color: #a9c4b5;
+}
+
+.code-editor .token.keyword,
+.code-editor .token.boolean,
+.code-editor .token.important,
+.code-editor .token.atrule {
+  color: #ff8fa3;
+}
+
+.code-editor .token.string,
+.code-editor .token.char,
+.code-editor .token.attr-value,
+.code-editor .token.template-string {
+  color: #a5e075;
+}
+
+.code-editor .token.number,
+.code-editor .token.constant,
+.code-editor .token.symbol {
+  color: #ffc66d;
+}
+
+.code-editor .token.function,
+.code-editor .token.class-name {
+  color: #7cc7ff;
+}
+
+.code-editor .token.operator,
+.code-editor .token.entity,
+.code-editor .token.url {
+  color: #e6b3ff;
+}
+
+.code-editor .token.builtin,
+.code-editor .token.namespace,
+.code-editor .token.annotation {
+  color: #5fe3c0;
+}
+
+.code-editor .token.decorator {
+  color: #ffc66d;
+}
